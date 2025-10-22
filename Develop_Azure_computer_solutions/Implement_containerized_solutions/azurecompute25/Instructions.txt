@@ -1,0 +1,53 @@
+Docker side:
+	Build image with: 
+		-docker build -t test-image.
+	Run:
+		-docker run -p 5000:5000 test-image:1.0
+
+	Now access the service with
+		http://127.0.0.1:5000/
+
+
+Azure CLI side (it can also be done with azure powershell):
+	Login with 
+		az login
+	Register Microsoft.ContainerRegistry as provider or any service to use that will receive the json we send with each request
+		az provider register --namespace Microsoft.ContainerRegistry
+	Create the resource group
+		az acr create --resource-group az204 --name redcarpy --sku Basic
+	Create acr with  (these commands consist of az , type, action , --params)
+		az acr create --resource-group az204 --name acryourname --sku Basic
+	Enable admin access
+		az acr update -n acryourname --admin-enabled true
+	Retrieve crendentials (this give us the user and passwor needed in the next step)
+		az acr credential show --name acryourname
+
+	Push image to ACR (using docker)
+		Log in to acr 
+			docker login acryourname.azurecr.io --username <username> --password <password>
+		Tag the image
+			docker tag whateveryouwant:1.0 acryourname.azurecr.io/myapp:1.0
+		push the image 
+			docker push acryourname.azurecr.io/myapp:1.0
+
+	Now for the deploymen
+		First add another provider
+			az provider register --namespace Microsoft.ContainerInstance
+	
+		---------
+		Deploy
+			az container create --resource-group az204 --name az204viacli --os-type Linux --cpu 1 --memory 1 --image acryourname.azurecr.io/myapp:1.0 --registry-login-server acryourname.azurecr.io --registry-username <username> --registry-password <password> --ports 5000 --dns-name-label az204viacli --location westus3
+		Test
+			az container show --resource-group az204 --name az204viacli --query ipAddress.fqdn --output tsv
+
+			
+			
+Extra stufff
+
+	Each service such as app container , azure container registry and such
+	need the subscribtion to add them as providers
+	
+	Some service like azure container registry have crentials that can be
+	used by other services or external services such as docker to use it
+	without giving the actual password of the account
+	
